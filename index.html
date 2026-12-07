@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KNUST Hostel Finder</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#explore" aria-label="KNUST Hostel Finder home">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h13v-9M9 19v-5h6v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>Hostel Finder</span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      <a class="nav-item active" href="#explore"><span class="nav-icon">⌂</span><span>Explore</span></a>
+      <a class="nav-item" href="#saved"><span class="nav-icon">♡</span><span>Saved</span></a>
+      <a class="nav-item" href="#roommates"><span class="nav-icon">⌂</span><span>Roommates</span></a>
+      <a class="nav-item" href="#messages"><span class="nav-icon">◫</span><span>Messages</span></a>
+      <a class="nav-item" href="#bookings"><span class="nav-icon">▣</span><span>Bookings</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="nav-item" href="#settings"><span class="nav-icon">⚙</span><span>Settings</span></a>
+      <div class="student-mini">
+        <div class="avatar">TE</div>
+        <div><strong>Tekyi Elvis</strong><small>KNUST Student</small></div>
+        <button class="icon-button" aria-label="More profile options">•••</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-button" id="menuButton" aria-label="Toggle menu">☰</button>
+      <label class="search">
+        <span class="search-symbol">⌕</span>
+        <input id="searchInput" type="search" placeholder="Search location or hostel name" aria-label="Search hostels">
+        <kbd>⌘ K</kbd>
+      </label>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">Dark mode</button>
+      <div class="top-actions">
+        <button class="icon-button notification" aria-label="Notifications">♢<span></span></button>
+      </div>
+    </header>
+
+    <div class="content" id="explore">
+      <section class="filters" id="hostelFilters" aria-label="Filter hostels">
+        <button class="filter-pill active" type="button" data-filter-all aria-pressed="true">All hostels</button>
+        <button class="filter-pill" type="button" data-filter-group="location" data-filter-value="kotei" aria-pressed="false">Kotei</button>
+        <button class="filter-pill" type="button" data-filter-group="location" data-filter-value="bomso" aria-pressed="false">Bomso</button>
+        <button class="filter-pill" type="button" data-filter-group="location" data-filter-value="ayeduase" aria-pressed="false">Ayeduase</button>
+        <button class="filter-pill" type="button" data-filter-group="saved" data-filter-value="saved" aria-pressed="false">Saved ♡</button>
+        <button class="filter-pill" type="button" data-filter-group="roomType" data-filter-value="1-in-1" aria-pressed="false">1 in 1</button>
+        <button class="filter-pill" type="button" data-filter-group="roomType" data-filter-value="2-in-1" aria-pressed="false">2 in 1</button>
+        <button class="filter-pill" type="button" data-filter-group="roomType" data-filter-value="3-in-1" aria-pressed="false">3 in 1</button>
+        <button class="filter-pill" type="button" data-filter-group="roomType" data-filter-value="4-in-1" aria-pressed="false">4 in 1</button>
+      </section>
+      <label class="price-filter" for="priceRange">
+        <span>Maximum annual rent: <strong id="priceRangeLabel">Any price</strong></span>
+        <input id="priceRange" type="range" min="500" max="15000" step="500" value="15000">
+        <span class="price-range-limits"><span>GH₵500</span><span>GH₵15,000+</span></span>
+      </label>
+
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">KNUST, Kumasi</p>
+          <h1>Find your perfect hostel</h1>
+        </div>
+        <div class="welcome-actions"><button class="primary-button" id="addHostelButton"><span>＋</span> List a hostel</button></div>
+      </section>
+
+      <section class="result-bar">
+        <div class="result-summary">
+          <div><strong id="resultCount">5 hostels</strong><span> currently listed</span></div>
+          <p class="distance-note" id="distanceNote" hidden>Approximate straight-line distances from hostel area centers; actual routes may differ.</p>
+        </div>
+        <div class="result-controls">
+          <label class="sr-only" for="hostelSort">Sort hostels</label>
+          <select class="sort-select" id="hostelSort">
+            <option value="recommended">Recommended</option>
+            <option value="walk-ksb">Shortest walk to KSB</option>
+            <option value="near-me">Near me</option>
+          </select>
+          <button class="secondary-button change-location-button" id="changeLocationButton" type="button" hidden>Change location</button>
+          <button class="text-button clear-location-button" id="clearLocationButton" type="button" hidden>Clear location</button>
+          <button class="compare-button" id="compareButton" type="button" disabled>
+            Compare selected <span id="compareCount">0</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="view" id="savedView" hidden>
+        <h2 class="view-title">Saved hostels</h2>
+        <p class="view-empty" id="savedEmpty">You haven't saved any hostels yet. Tap ♡ on a card to save it here.</p>
+        <div class="hostel-grid saved-grid" id="savedGrid"></div>
+      </section>
+
+      <section class="view" id="bookingsView" hidden>
+        <h2 class="view-title">My bookings</h2>
+        <p class="view-empty" id="bookingsEmpty">No booking requests yet. Open a hostel and request a room to get started.</p>
+        <div class="booking-list" id="bookingsList"></div>
+      </section>
+
+      <section class="view" id="messagesView" hidden>
+        <h2 class="view-title">Messages</h2>
+        <p class="local-only-note">Messages are saved in this browser only. Connect a backend to deliver them to hostel owners.</p>
+        <div class="message-layout">
+          <div class="message-list" id="messageList">
+            <p class="view-empty" id="messagesEmpty">No conversations yet. Open a hostel to start a conversation.</p>
+          </div>
+          <section class="chat-panel" id="chatPanel" aria-label="Conversation" hidden>
+            <div class="chat-header"><h3 id="chatTitle"></h3><button class="secondary-button" id="chatBackButton" type="button">All messages</button></div>
+            <div class="chat-thread" id="chatThread" aria-live="polite"></div>
+            <form class="chat-compose" id="messageForm">
+              <label class="sr-only" for="messageInput">Write a message</label>
+              <input id="messageInput" maxlength="1000" required placeholder="Write a message to the hostel">
+              <button class="primary-button" type="submit">Send</button>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section class="view roommates-view" id="roommatesView" hidden>
+        <h2 class="view-title">Roommate matching</h2>
+        <p class="local-only-note">Listings and join requests are saved only in this browser. Students on other devices cannot see them until a shared backend is connected.</p>
+        <form class="roommate-form" id="roommateForm">
+          <label>Display name<input name="displayName" maxlength="60" required placeholder="Name to show to potential roommates"></label>
+          <label>Preferred area<select name="location" required><option value="Kotei">Kotei</option><option value="Bomso">Bomso</option><option value="Ayeduase">Ayeduase</option><option value="Flexible">Flexible</option></select></label>
+          <label>Room type<select name="roomType" required><option value="1-in-1">1 in 1</option><option value="2-in-1">2 in 1</option><option value="3-in-1">3 in 1</option><option value="4-in-1">4 in 1</option></select></label>
+          <label>Budget per academic year (GH₵)<input name="budget" type="number" min="0" required placeholder="e.g. 6000"></label>
+          <label class="roommate-description">What are you looking for?<textarea name="description" maxlength="500" required placeholder="Share your preferred move-in date and any room requirements"></textarea></label>
+          <button class="primary-button" type="submit">Post roommate listing</button>
+        </form>
+        <div class="roommate-list" id="roommateList" aria-live="polite"></div>
+        <p class="view-empty" id="roommateEmpty">No roommate listings yet. Create one to get started.</p>
+      </section>
+
+      <div class="finder-layout" id="finderLayout">
+        <section class="hostel-grid" id="hostelGrid" aria-live="polite">
+          <article class="hostel-card" data-name="principle hostel" data-location="kotei" data-lat="6.6673196" data-lng="-1.5600854" data-walk-ksb-minutes="15" data-type="2-in-1" data-price="6000" data-rating="0" tabindex="0" role="button" aria-label="View Principle Hostel details">
+            <div class="hostel-photo" id="principleGallery">
+              <img class="hostel-photo-image" id="principlePhoto" src="images/principle-hostel.jpeg" alt="Exterior view of Principle Hostel">
+              <span class="availability">Details needed</span>
+              <button class="favorite" type="button" aria-label="Save Principle Hostel" aria-pressed="false">♡</button>
+              <button class="gallery-button gallery-previous" id="previousPrinciplePhoto" type="button" aria-label="Previous Principle Hostel photo">‹</button>
+              <button class="gallery-button gallery-next" id="nextPrinciplePhoto" type="button" aria-label="Next Principle Hostel photo">›</button>
+              <div class="photo-count" id="principlePhotoCount" aria-live="polite">1 / 4 · Exterior</div>
+            </div>
+            <div class="hostel-info">
+              <div class="hostel-heading"><div><h2>Principle Hostel</h2><p>Kotei · Off campus</p><p class="distance-label" hidden></p></div></div>
+              <div class="amenities"><span>2 in 1 room</span><span>More details to be added</span></div>
+              <div class="amenity-icons card-amenity-icons" aria-label="Amenity information"></div>
+              <div class="hostel-bottom"><strong>GH₵6,000 <small>/ academic year</small></strong><div class="card-actions"><label class="compare-check"><input type="checkbox" class="hostel-compare"> Compare</label><button class="details-button" type="button">View details</button></div></div>
+            </div>
+          </article>
+
+          <article class="hostel-card" data-name="adutwumwaa hostel" data-location="kotei" data-lat="6.6673196" data-lng="-1.5600854" data-walk-ksb-minutes="" data-type="2-in-1" data-price="8500" data-rating="0" tabindex="0" role="button" aria-label="View Adutwumwaa Hostel details">
+            <div class="hostel-photo" id="adutwumwaaGallery">
+              <img class="hostel-photo-image" id="adutwumwaaPhoto" src="images/adutwumwaa-hostel.jpeg" alt="Adutwumwaa Hostel exterior at night">
+              <span class="availability">Hostel photos</span>
+              <button class="favorite" type="button" aria-label="Save Adutwumwaa Hostel" aria-pressed="false">♡</button>
+              <button class="gallery-button gallery-previous" id="previousAdutwumwaaPhoto" type="button" aria-label="Previous Adutwumwaa Hostel photo">‹</button>
+              <button class="gallery-button gallery-next" id="nextAdutwumwaaPhoto" type="button" aria-label="Next Adutwumwaa Hostel photo">›</button>
+              <div class="photo-count" id="adutwumwaaPhotoCount" aria-live="polite">1 / 5 · Exterior (night)</div>
+            </div>
+            <div class="hostel-info">
+              <div class="hostel-heading"><div><h2>Adutwumwaa Hostel</h2><p>Kotei · Off campus</p><p class="distance-label" hidden></p></div></div>
+              <div class="amenities"><span>2 in 1 room</span><span>More details to be added</span></div>
+              <div class="amenity-icons card-amenity-icons" aria-label="Amenity information"></div>
+              <div class="hostel-bottom"><strong>GH₵8,500 <small>/ academic year</small></strong><div class="card-actions"><label class="compare-check"><input type="checkbox" class="hostel-compare"> Compare</label><button class="details-button" type="button">View details</button></div></div>
+            </div>
+          </article>
+
+          <article class="hostel-card" data-name="ultimate hostel" data-location="bomso" data-lat="6.6845316" data-lng="-1.5800191" data-walk-ksb-minutes="" data-type="2-in-1" data-price="6500" data-rating="0" tabindex="0" role="button" aria-label="View Ultimate Hostel details">
+            <div class="hostel-photo" id="ultimateGallery">
+              <img class="hostel-photo-image" id="ultimatePhoto" src="images/ultimate-hostel.jpeg" alt="Exterior of Ultimate Hostel in Bomso">
+              <span class="availability">Hostel photos</span>
+              <button class="favorite" type="button" aria-label="Save Ultimate Hostel" aria-pressed="false">♡</button>
+              <button class="gallery-button gallery-previous" id="previousUltimatePhoto" type="button" aria-label="Previous Ultimate Hostel photo">‹</button>
+              <button class="gallery-button gallery-next" id="nextUltimatePhoto" type="button" aria-label="Next Ultimate Hostel photo">›</button>
+              <div class="photo-count" id="ultimatePhotoCount" aria-live="polite">1 / 5 · Exterior</div>
+            </div>
+            <div class="hostel-info">
+              <div class="hostel-heading"><div><h2>Ultimate Hostel</h2><p>Bomso · Off campus</p><p class="distance-label" hidden></p></div></div>
+              <div class="amenities"><span>2 in 1 room</span><span>More details to be added</span></div>
+              <div class="amenity-icons card-amenity-icons" aria-label="Amenity information"></div>
+              <div class="hostel-bottom"><strong>GH₵6,500 <small>/ academic year</small></strong><div class="card-actions"><label class="compare-check"><input type="checkbox" class="hostel-compare"> Compare</label><button class="details-button" type="button">View details</button></div></div>
+            </div>
+          </article>
+
+          <article class="hostel-card" data-name="wagyingo opal hostel" data-location="ayeduase" data-lat="6.6750494" data-lng="-1.5572698" data-walk-ksb-minutes="" data-type="room details to be added" data-price="" data-rating="0" tabindex="0" role="button" aria-label="View Wagyingo Opal Hostel details">
+            <div class="hostel-photo" id="wagyingoGallery">
+              <img class="hostel-photo-image" id="wagyingoPhoto" src="images/wagyingo-opal-exterior.jpeg" alt="Exterior view of Wagyingo Opal Hostel">
+              <span class="availability">Hostel photos</span>
+              <button class="favorite" type="button" aria-label="Save Wagyingo Opal" aria-pressed="false">♡</button>
+              <button class="gallery-button gallery-previous" id="previousWagyingoPhoto" type="button" aria-label="Previous Wagyingo Opal photo">‹</button>
+              <button class="gallery-button gallery-next" id="nextWagyingoPhoto" type="button" aria-label="Next Wagyingo Opal photo">›</button>
+              <div class="photo-count" id="wagyingoPhotoCount" aria-live="polite">1 / 3 · Exterior</div>
+            </div>
+            <div class="hostel-info">
+              <div class="hostel-heading"><div><h2>Wagyingo Opal</h2><p>Ayeduase · Off campus</p><p class="distance-label" hidden></p></div></div>
+              <div class="amenities"><span>Room details to be added</span><span>More details to be added</span></div>
+              <div class="amenity-icons card-amenity-icons" aria-label="Amenity information"></div>
+              <div class="hostel-bottom"><strong>Rent TBA</strong><div class="card-actions"><label class="compare-check"><input type="checkbox" class="hostel-compare"> Compare</label><button class="details-button" type="button">View details</button></div></div>
+            </div>
+          </article>
+
+          <article class="hostel-card" data-name="lienda ville" data-location="Ayeduase New Site" data-walk-ksb-minutes="" data-type="room details to be added" data-price="" data-rating="0" tabindex="0" role="button" aria-label="View Lienda Ville details">
+            <div class="hostel-photo" id="liendaGallery">
+              <img class="hostel-photo-image" id="liendaPhoto" src="images/lienda-ville-exterior.jpeg" alt="Exterior of Lienda Ville">
+              <span class="availability">Hostel photos</span>
+              <button class="favorite" type="button" aria-label="Save Lienda Ville" aria-pressed="false">♡</button>
+              <button class="gallery-button gallery-previous" id="previousLiendaPhoto" type="button" aria-label="Previous Lienda Ville photo">‹</button>
+              <button class="gallery-button gallery-next" id="nextLiendaPhoto" type="button" aria-label="Next Lienda Ville photo">›</button>
+              <div class="photo-count" id="liendaPhotoCount" aria-live="polite">1 / 6 · Exterior</div>
+            </div>
+            <div class="hostel-info">
+              <div class="hostel-heading"><div><h2>Lienda Ville</h2><p>Ayeduase New Site</p><p class="distance-label" hidden></p></div></div>
+              <div class="amenities"><span>Room details to be added</span><span>6 hostel photos</span></div>
+              <div class="amenity-icons card-amenity-icons" aria-label="Amenity information"></div>
+              <div class="hostel-bottom"><strong>Rent TBA</strong><div class="card-actions"><label class="compare-check"><input type="checkbox" class="hostel-compare"> Compare</label><button class="details-button" type="button">View details</button></div></div>
+            </div>
+          </article>
+
+        </section>
+
+        <aside class="map-panel" aria-label="Hostel location map">
+          <div class="map-toolbar">
+            <strong id="mapTitle">Hostel locations</strong>
+            <span class="location-status" id="locationStatus" role="status">Location off</span>
+            <button class="location-button" id="locationButton" type="button">Use my location</button>
+            <button id="mapReset" type="button" aria-label="Reset map">⌖</button>
+          </div>
+          <div class="map-content">
+            <div class="map" id="schematicMap">
+              <span class="road road-one"></span><span class="road road-two"></span><span class="road road-three"></span>
+              <span class="map-water"></span><span class="campus-marker">KNUST</span>
+              <span class="campus-label cohhs-marker">COHHS</span>
+              <span class="campus-label agriculture-marker">Agriculture</span>
+              <span class="campus-label ksb-marker">KSB</span>
+              <button class="map-pin pin-one" type="button" data-card-name="principle hostel"><span>Principle</span></button>
+              <button class="map-pin pin-two" type="button" data-card-name="adutwumwaa hostel"><span>Adutwumwaa</span></button>
+              <button class="map-pin pin-three" type="button" data-card-name="ultimate hostel"><span>Ultimate</span></button>
+              <button class="map-pin wagyingo-pin" type="button" data-card-name="wagyingo opal hostel"><span>Wagyingo Opal</span></button>
+            </div>
+            <div class="live-map" id="liveMap" role="application" aria-label="Interactive map showing your live location" hidden></div>
+            <p class="location-privacy" id="locationPrivacy" role="note" hidden>Your location isn’t saved by this app. OpenStreetMap receives map tile requests.</p>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <dialog id="hostelDialog">
+    <form method="dialog" id="hostelForm">
+      <div class="dialog-header"><h2>List a hostel</h2><button value="cancel" class="icon-button" aria-label="Close">×</button></div>
+      <label>Hostel name<input id="hostelName" required placeholder="e.g. Hostel name"></label>
+      <div class="dialog-row">
+        <label>Location<input id="hostelLocation" required placeholder="e.g. Ayeduase"></label>
+        <label>Distance from campus<input id="hostelDistance" type="number" min="0" required placeholder="min"></label>
+      </div>
+      <div class="dialog-row">
+        <label>Academic-year rent (GH₵)<input id="hostelRent" type="number" min="0" required placeholder="6000"></label>
+        <label>Room type<select id="hostelType" required><option value="1-in-1">1 in 1</option><option value="2-in-1">2 in 1</option><option value="3-in-1">3 in 1</option><option value="4-in-1">4 in 1</option></select></label>
+      </div>
+      <label>Amenities (comma separated)<input id="hostelAmenities" placeholder="Wi-Fi, Water, Security"></label>
+      <button class="primary-button" value="default">Submit listing</button>
+    </form>
+  </dialog>
+
+  <dialog id="locationConsentDialog">
+    <div class="location-dialog-body">
+      <div class="dialog-header"><h2>Use your location?</h2><button class="icon-button" id="locationConsentClose" type="button" aria-label="Close">×</button></div>
+      <p class="dialog-copy">Your location can show a blue dot on the map and sort hostels by distance. Continue to let your browser ask for location permission.</p>
+      <p class="dialog-hint">The app does not save your coordinates. OpenStreetMap receives map tile requests while its map is open.</p>
+      <div class="location-dialog-actions">
+        <button class="secondary-button" id="typeLocationButton" type="button">Type location instead</button>
+        <button class="primary-button" id="confirmLocationButton" type="button">Continue</button>
+      </div>
+      <button class="text-button" id="cancelLocationConsent" type="button">Not now</button>
+    </div>
+  </dialog>
+
+  <dialog id="manualLocationDialog">
+    <form class="location-dialog-body" id="manualLocationForm">
+      <div class="dialog-header"><h2>Enter your location</h2><button class="icon-button" id="manualLocationClose" type="button" aria-label="Close">×</button></div>
+      <label for="manualLocationInput">Area or coordinates
+        <input id="manualLocationInput" list="knownLocationOptions" required placeholder="e.g. Ayeduase or 6.68, -1.57" autocomplete="off">
+        <datalist id="knownLocationOptions">
+          <option value="KNUST"></option>
+          <option value="Kotei"></option>
+          <option value="Bomso"></option>
+          <option value="Ayeduase"></option>
+        </datalist>
+      </label>
+      <p class="dialog-hint">Choose an area around KNUST or enter latitude, longitude. Area-based distances are approximate.</p>
+      <p class="location-input-error" id="manualLocationError" role="alert" hidden></p>
+      <div class="location-dialog-actions">
+        <button class="secondary-button" id="cancelManualLocation" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Use this location</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog">
+    <div class="dialog-header"><h2 id="detailTitle"></h2><button class="icon-button" id="detailClose" aria-label="Close">×</button></div>
+    <div class="detail-body">
+      <div class="photo-categories" id="detailPhotoCategories" role="group" aria-label="Filter hostel photos" hidden></div>
+      <div class="detail-gallery">
+        <img id="detailPhoto" alt="">
+        <div class="detail-photo-placeholder" id="detailPhotoPlaceholder" hidden>Hostel photos to be added</div>
+        <button class="gallery-button gallery-previous" id="detailPreviousPhoto" type="button" aria-label="Previous hostel photo">‹</button>
+        <button class="gallery-button gallery-next" id="detailNextPhoto" type="button" aria-label="Next hostel photo">›</button>
+        <div class="photo-count" id="detailPhotoCount" aria-live="polite"></div>
+      </div>
+      <p id="detailMeta" class="detail-meta"></p>
+      <div class="amenities" id="detailAmenities"></div>
+      <section class="detail-feature-section" aria-labelledby="detailAmenitiesHeading">
+        <h3 id="detailAmenitiesHeading">Amenities</h3>
+        <div class="amenity-icons" id="detailAmenityIcons"></div>
+        <p class="water-rating-summary" id="waterRatingSummary">Water availability: Not rated</p>
+      </section>
+      <section class="detail-feature-section visit-report">
+        <div><h3>Visit status</h3><p class="detail-message-note">Student-reported, not independently verified.</p></div>
+        <button class="secondary-button" id="visitedButton" type="button" aria-pressed="false">I visited this hostel</button>
+      </section>
+      <p class="detail-price" id="detailPrice"></p>
+      <section class="detail-feature-section budget-calculator" aria-labelledby="budgetHeading">
+        <h3 id="budgetHeading">Academic-year budget calculator</h3>
+        <p class="detail-message-note">Enter your estimated utilities and transport costs. All amounts are GH₵ per academic year.</p>
+        <label>Utilities<input id="budgetUtilities" type="number" min="0" step="50" inputmode="decimal" placeholder="0"></label>
+        <label>Transport to campus<input id="budgetTransport" type="number" min="0" step="50" inputmode="decimal" placeholder="0"></label>
+        <p class="budget-total" id="budgetTotal" aria-live="polite"></p>
+      </section>
+      <section class="detail-feature-section student-reviews" aria-labelledby="studentReviewsHeading">
+        <h3 id="studentReviewsHeading">Student reviews</h3>
+        <p class="detail-message-note">Reviews are stored in this browser only and are not shared with other students.</p>
+        <p class="review-summary" id="reviewSummary">No student reviews yet.</p>
+        <div class="review-list" id="reviewList" aria-live="polite"></div>
+        <form class="review-form" id="reviewForm">
+          <label for="reviewRating">Your rating</label>
+          <select id="reviewRating" required>
+            <option value="">Choose 1–5 stars</option>
+            <option value="5">5 stars</option>
+            <option value="4">4 stars</option>
+            <option value="3">3 stars</option>
+            <option value="2">2 stars</option>
+            <option value="1">1 star</option>
+          </select>
+          <label for="waterRating">Water availability (optional)</label>
+          <select id="waterRating">
+            <option value="">Not rated</option>
+            <option value="5">5 — Always available</option>
+            <option value="4">4 — Usually available</option>
+            <option value="3">3 — Sometimes available</option>
+            <option value="2">2 — Rarely available</option>
+            <option value="1">1 — Not available</option>
+          </select>
+          <label for="reviewComment">Comment</label>
+          <textarea id="reviewComment" maxlength="500" required placeholder="Share your experience (max 500 characters)"></textarea>
+          <button class="secondary-button" type="submit">Post review</button>
+        </form>
+      </section>
+      <div class="detail-contact-actions" aria-label="Contact hostel">
+        <a class="contact-action call-action" id="callLandlordButton" aria-label="Call landlord">Call</a>
+        <a class="contact-action whatsapp-action" id="whatsappLandlordButton" target="_blank" rel="noopener noreferrer" aria-label="Contact landlord on WhatsApp">WhatsApp</a>
+      </div>
+      <section class="detail-important-messages" aria-labelledby="detailMessagesHeading">
+        <h3 id="detailMessagesHeading">Important messages</h3>
+        <div class="detail-message-section">
+          <h4>Hostel announcements</h4>
+          <div class="detail-announcements" id="detailAnnouncements" aria-live="polite"></div>
+        </div>
+        <div class="detail-message-section">
+          <h4>Conversation history</h4>
+          <p class="detail-message-note">Messages are saved in this browser only and are not delivered to hostel owners.</p>
+          <div class="detail-conversation-thread" id="detailConversationThread" aria-live="polite"></div>
+        </div>
+      </section>
+      <div class="detail-actions">
+        <button class="secondary-button" id="contactButton" type="button">Message hostel</button>
+        <button class="primary-button" id="bookButton" type="button">Request booking</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="photoDialog" aria-labelledby="photoViewerTitle">
+    <div class="photo-viewer-header">
+      <h2 id="photoViewerTitle"></h2>
+      <button class="photo-viewer-close" id="photoViewerClose" type="button" aria-label="Close photo viewer">×</button>
+    </div>
+    <div class="photo-categories photo-viewer-categories" id="photoViewerCategories" role="group" aria-label="Filter hostel photos"></div>
+    <div class="photo-viewer-stage">
+      <button class="photo-viewer-nav" id="photoViewerPrevious" type="button" aria-label="Previous photo">‹</button>
+      <img id="photoViewerImage" alt="">
+      <button class="photo-viewer-nav" id="photoViewerNext" type="button" aria-label="Next photo">›</button>
+    </div>
+    <p class="photo-viewer-count" id="photoViewerCount" aria-live="polite"></p>
+  </dialog>
+
+  <div class="app-notice" id="appNotice" role="status" hidden></div>
+
+  <dialog id="compareDialog">
+    <div class="dialog-header"><h2>Compare hostels</h2><button class="icon-button" id="compareClose" aria-label="Close">×</button></div>
+    <div class="compare-table" id="compareTable"></div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script src="script.js"></script>
+</body>
+</html>
